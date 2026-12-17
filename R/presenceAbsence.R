@@ -170,7 +170,9 @@ generate_presence_absence <- function(myAbundanceMetadata = new("KallistoMetadat
             abundance <- pvalue_generated$counts_with_pValue
             mean_pvalue <- pvalue_generated$mean
             sd_pvalue <- pvalue_generated$sd
-            abundance_cutoff <- min(na.omit(abundance$abundance[abundance$pValue <= myAbundanceMetadata@cutoff]))
+            # minimum abundance of the genes called present. Intergenic regions also have a pValue
+            abundance_cutoff <- min(na.omit(abundance$abundance[abundance$type == "genic" &
+                abundance$pValue <= myAbundanceMetadata@cutoff]))
             # abundances without intergenic
             abundance_without_intergenic <- merge(abundance_without_intergenic, 
                                                   abundance[, c("id", "zScore", "pValue", "call")], 

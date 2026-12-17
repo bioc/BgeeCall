@@ -337,8 +337,10 @@ cutoff_info <- function(counts, column, abundance_cutoff, r_cutoff, mean_pvalue=
 #' @importFrom dplyr filter mutate arrange group_by summarise ungroup distinct
 #'
 generate_theoretical_pValue <- function(counts, pValueCutoff, pvalueCorrection="None") {
-    ## select genic region from the library
-    selected_count <- filter(counts, abundance > 0 & type == "genic")  
+    ## select genic and intergenic regions from the library. The intergenic regions get a pValue only to
+    ## compute the percentage of intergenic regions called present (see cutoff_info). Without it, all
+    ## intergenic regions are absent and this percentage is always 0
+    selected_count <- filter(counts, abundance > 0)
 
     selected_intergenic <- filter(counts, type == "intergenic")
 
@@ -398,11 +400,16 @@ generate_theoretical_pValue <- function(counts, pValueCutoff, pvalueCorrection="
         selected_count$pValue <- ratio_intergenic_overzero * pnorm(selected_count$zScore, lower.tail = FALSE)
     }
 
-    if(pvalueCorrection == "BH"){
-        selected_count$pValue = p.adjust(selected_count$pValue, method="BH")
-    }
-    if(pvalueCorrection == "Bonferroni"){
-        selected_count$pValue = p.adjust(selected_count$pValue, method="bonferroni")
+    # the correction is done separately for genic and intergenic regions, so that the pValues of the genes do
+    # not depend on the number of intergenic regions
+    for (regionType in c("genic", "intergenic")) {
+        isType <- selected_count$type == regionType
+        if(pvalueCorrection == "BH"){
+            selected_count$pValue[isType] = p.adjust(selected_count$pValue[isType], method="BH")
+        }
+        if(pvalueCorrection == "Bonferroni"){
+            selected_count$pValue[isType] = p.adjust(selected_count$pValue[isType], method="bonferroni")
+        }
     }
     counts_with_pValue <- merge(counts, selected_count[, c("id", "zScore", "pValue")], 
                                 by = "id", all.x=TRUE)
