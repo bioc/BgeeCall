@@ -173,10 +173,11 @@ run_tximport <- function(myAbundanceMetadata = new("KallistoMetadata"),
 Abundance file is missing : ", 
             abundance_file, "."))
     }
-    # fix bug when ignoreTxVersion is used AND contig/chromosome name contains a dot 
-    # ignoreTxVersion option of tximport allows to remove version of transcripts. Name of intergenic regions was created using the approach
-    # CONTIGNAME_START_STOP. However, if the contig name contains a "." then the ignoreTxVersion option remove everything after the "."
-    # e.g. KB708127.1_324_4365 => KB708127
+    # fix bug when ignoreTxVersion is used AND the name of an intergenic region contains a dot
+    # ignoreTxVersion option of tximport allows to remove version of transcripts. Name of intergenic regions is
+    # upstream_<gene_id> or downstream_<gene_id> (CONTIGNAME_START_STOP in older versions). If this name contains a "." then the
+    # ignoreTxVersion option remove everything after the "."
+    # e.g. upstream_ENSG00000223972.5 => upstream_ENSG00000223972, KB708127.1_324_4365 => KB708127
     # In order to solve this bug the name of intergenic regions is modified before tximport step. This modification is done only if ignoreTxVersion option is set to TRUE.
     if(myAbundanceMetadata@ignoreTxVersion) {
         if(isTRUE(myUserMetadata@verbose)) {

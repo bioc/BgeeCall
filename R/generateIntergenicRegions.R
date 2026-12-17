@@ -80,6 +80,9 @@ remove_Ns_from_intergenic <- function (chr_number, chr_intergenic_regions, max_b
     # Now need to parse the sequence in order to find potential block of N
     } else {
 
+      # number of pieces kept for this intergenic region. Each piece is named after the region with a suffix _1, _2...
+      # in order to keep unique names
+      piece <- 0
       # for each bp of the sequence
       seq_position <- 0
       while (seq_position + 1 <=  nchar(intergenic_sequence)) {
@@ -105,8 +108,12 @@ remove_Ns_from_intergenic <- function (chr_number, chr_intergenic_regions, max_b
             current_size <- (current_chr_stop - chr_start) + 1
             # check size and proportion of N of the subsequence
             if (current_size >=  min_intergenic_length && proportion_of_N(substr(intergenic_sequence, intergenic_start, current_intergenic_stop)) <=  max_proportion_N) {
+              piece <- piece + 1
               intergenic_regions_without_N <- rbind(intergenic_regions_without_N,
-                                                    cbind(chr_number, chr_start, current_chr_stop, substr(intergenic_sequence, intergenic_start, current_intergenic_stop))[1,])
+                                                    c(chr_number, chr_start, current_chr_stop,
+                                                      paste0(chr_intergenic_regions[line, "upstream/downstream"], "_", piece),
+                                                      chr_intergenic_regions[line, "strand"],
+                                                      substr(intergenic_sequence, intergenic_start, current_intergenic_stop)))
             }
             intergenic_start <- 1 + seq_position
             chr_start <- as.numeric(chr_intergenic_regions[line,"start"]) + seq_position
@@ -117,8 +124,12 @@ remove_Ns_from_intergenic <- function (chr_number, chr_intergenic_regions, max_b
       last_portion_size <- (seq_position - intergenic_start) + 1
       # check size and proportion of N of the subsequence
       if (last_portion_size >=  min_intergenic_length && proportion_of_N(substr(intergenic_sequence, intergenic_start, seq_position)) <=  max_proportion_N) {
+        piece <- piece + 1
         intergenic_regions_without_N <- rbind(intergenic_regions_without_N,
-                                              cbind(chr_number, chr_start, chr_end, substr(intergenic_sequence, intergenic_start, seq_position))[1,])
+                                              c(chr_number, chr_start, chr_end,
+                                                paste0(chr_intergenic_regions[line, "upstream/downstream"], "_", piece),
+                                                chr_intergenic_regions[line, "strand"],
+                                                substr(intergenic_sequence, intergenic_start, seq_position)))
       }
     }
 
@@ -359,7 +370,7 @@ intergenic_regions_gtf[,c(6,8)] <- "."
 
 intergenic_regions_gtf[,7] <- Reference_intergenic[, 5]
 
-## intergenic_id - chr "_" start "_" stop
+## intergenic_id - upstream_<gene_id> or downstream_<gene_id>
 intergenic_id <- Reference_intergenic[, 4]
 gene_id <- paste("gene_id ", paste(intergenic_id, ";", sep = ""), sep = "")
 transcript_id <- paste("transcript_id ", paste(intergenic_id, ";", sep = ""), sep = "")
@@ -904,8 +915,9 @@ generate_fasta_intergenic_regions <- function(intergenic_fasta, summed_tpm_file,
 
     # Check if the line is a header line 
     if (startsWith(line, ">")) {
-      # Extract the transcript ID from the line
-      enst_id <- str_extract(line, '[a-z]+_[A-Za-z]+\\d+')
+      # The ID of the intergenic region is the header up to the first space (upstream_<gene_id> or
+      # downstream_<gene_id>). A regex on the ID format missed gene IDs with a version, an underscore or only digits
+      enst_id <- sub("^>([^[:space:]]+).*$", "\\1", line)
       print(enst_id)
       
       # Check if the extracted transcript ID is in the reference intergenic regions
@@ -924,6 +936,9 @@ generate_fasta_intergenic_regions <- function(intergenic_fasta, summed_tpm_file,
       }
     }
   }
+  # without closing the connections the output file stays empty until R closes them
+  close(fasta_input)
+  close(fasta_output)
 }
 
 
